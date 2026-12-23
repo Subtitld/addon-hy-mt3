@@ -18,6 +18,7 @@ from __future__ import annotations
 import json
 import os
 import subprocess
+import sys
 import threading
 from pathlib import Path
 
@@ -133,12 +134,17 @@ def test_no_server_is_left_running_after_shutdown(tmp_path):
     finally:
         assert addon.close() == 0
     import time
-    server = str(Path(BINARY).parent / '_internal' / 'llama')
+    # The server's own path: under _internal/ in the frozen bundles, app/ on Haiku.
+    server = str(next(Path(BINARY).parent.rglob('llama-server')).resolve()) if os.name != 'nt' else ''
     for _ in range(30):
         if os.name == 'nt':
             running = 'llama-server.exe' in subprocess.run(['tasklist'], capture_output=True, text=True).stdout
         else:
-            running = server in subprocess.run(['ps', '-eo', 'args'], capture_output=True, text=True).stdout
+            # Haiku's ps has no -e/-o, and lists every team's command line by itself.
+            listing = subprocess.run(['ps'] if sys.platform.startswith('haiku') else ['ps', '-eo', 'args'],
+                                     capture_output=True, text=True, check=True).stdout
+            assert 'ps' in listing
+            running = server in listing or (sys.platform.startswith('haiku') and 'llama-server' in listing)
         if not running:
             break
         time.sleep(0.2)
