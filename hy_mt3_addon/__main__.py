@@ -420,7 +420,8 @@ def _self_test() -> int:
                     report['ok'] = False
         finally:
             engine.stop()
-    print(json.dumps(report, ensure_ascii=False), file=sys.__stdout__, flush=True)
+    # ASCII only: a Windows console's code page has no Japanese or Chinese.
+    print(json.dumps(report), file=sys.__stdout__, flush=True)
     return 0 if report['ok'] else 1
 
 
