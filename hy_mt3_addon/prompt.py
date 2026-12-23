@@ -6,7 +6,9 @@ SPDX-License-Identifier: Apache-2.0
 Hy-MT3 has no system prompt; each request is one user message, in one of the
 templates of its README: the default one, "Terminology" (a few term
 translations the line must use) and "Structured Data 2" (background
-information, here the subtitles before and after the line). Each template
+information, here the subtitles before and after the line). The neighbours
+are labelled and the model is told to leave them out: given bare, as in the
+README, the 1.8B model often translated the next subtitle too. Each template
 comes in Chinese and in English: the Chinese one is used when the line is
 translated to or from Chinese or Cantonese, as Tencent does, and the English
 one between any other two languages.
@@ -14,6 +16,7 @@ one between any other two languages.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 
 from . import spec
@@ -59,25 +62,29 @@ def _terms(glossary) -> list[tuple[str, str]]:
     return pairs
 
 
-def _background(context) -> str:
+def _background(context, labels: tuple[str, str]) -> str:
+    """The neighbouring subtitles, each on one line after its label."""
     if not isinstance(context, dict):
         return ''
-    lines = [str(context.get(key) or '').strip() for key in ('previous', 'next')]
-    return '\n'.join(line for line in lines if line)
+    lines = [(label, ' '.join(str(context.get(key) or '').split()))
+             for label, key in zip(labels, ('previous', 'next'))]
+    return '\n'.join(f'{label}"{line}"' for label, line in lines if line)
 
 
 def build(text: str, source: Language | None, target: Language, glossary=None, context=None) -> str:
     """The user message that asks Hy-MT3 for `text` in `target`."""
     chinese = target.code in spec.CHINESE or (source is not None and source.code in spec.CHINESE)
     terms = _terms(glossary)
-    background = _background(context)
+    background = _background(context, ('上一条字幕：', '下一条字幕：') if chinese
+                             else ('Previous subtitle: ', 'Next subtitle: '))
     parts = []
     if chinese:
         if terms:
             parts.append('参考下面的翻译：\n' + '\n'.join(f'{a} 翻译成 {b}' for a, b in terms))
         if background:
             parts.append(f'【背景信息】\n{background}')
-            parts.append(f'请结合背景信息将以下文本翻译为{target.chinese}，注意只需要输出翻译后的结果，不要额外解释。')
+            parts.append(f'请结合背景信息将以下文本翻译为{target.chinese}，只翻译【待翻译文本】，不要翻译背景信息，'
+                         '注意只需要输出翻译后的结果，不要额外解释。')
             parts.append(f'【待翻译文本】\n{text}')
         else:
             parts.append(f'将以下文本翻译为{target.chinese}，注意只需要输出翻译后的结果，不要额外解释：\n\n{text}')
@@ -88,13 +95,24 @@ def build(text: str, source: Language | None, target: Language, glossary=None, c
         if background:
             parts.append(f'[Background Information]\n{background}')
             parts.append(f'Please translate the following text into {target.english}, taking the provided '
-                         'background information into consideration. Note that you must ONLY output the '
-                         'translated result without any additional explanation.')
+                         'background information into consideration. Translate ONLY the source text, never the '
+                         'background information, and ONLY output the translated result without any '
+                         'additional explanation.')
             parts.append(f'[Source Text]\n{text}')
         else:
             parts.append(f'Translate the following text into {target.english}. Note that you must ONLY output '
                          f'the translated result without any additional explanation:\n\n{text}')
     return '\n\n'.join(parts)
+
+
+_SENTENCE_END = re.compile(r'[.!?…。！？؟।]+')
+
+
+def says_too_much(translated: str, text: str) -> bool:
+    """Whether a translation has more lines or sentences than its line: with
+    context, the sign that a neighbouring subtitle was translated with it."""
+    return (len(translated.splitlines()) > len(text.splitlines())
+            or len(_SENTENCE_END.findall(translated)) > max(1, len(_SENTENCE_END.findall(text))))
 
 
 def clean(output: str, text: str) -> str:

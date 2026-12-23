@@ -171,6 +171,8 @@ LANGUAGES = {
 ALIASES = {
     'zh-tw': 'zh-hant', 'zh-hk': 'zh-hant', 'zh-mo': 'zh-hant', 'zh-tr': 'zh-hant',
     'zh-cn': 'zh', 'zh-sg': 'zh', 'zh-hans': 'zh',
+    # Subtitld's own list has Mandarin as cmn-hans-cn, cmn-hans-hk and cmn-hant-tw.
+    'cmn': 'zh', 'cmn-hans': 'zh', 'cmn-hant': 'zh-hant',
     'fil': 'tl', 'iw': 'he', 'no': 'nb', 'kk-cyrl': 'kk', 'mn-cyrl': 'mn',
     'zh-yue': 'yue', 'ms-my': 'ms', 'in': 'id', 'sr-latn': 'sr', 'sr-cyrl': 'sr',
 }
@@ -193,5 +195,6 @@ REGIONS = {
 
 
 def manifest_languages() -> list[str]:
-    """The codes the manifest lists."""
-    return sorted(LANGUAGES)
+    """The codes the manifest lists: the languages, and `cmn`, which is what
+    Subtitld's language filter knows Chinese by."""
+    return sorted([*LANGUAGES, 'cmn'])

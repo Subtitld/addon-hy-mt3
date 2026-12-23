@@ -235,9 +235,16 @@ def _handle_translate(state: _Request, params: dict) -> None:
             state.check()
             path = models.ensure(weights, _download_progress(req_id, weights), state.cancel.is_set)
             state.check()
-            message = prompt.build(text, source, target, params.get('glossary'), params.get('context'))
+            glossary, context = params.get('glossary'), params.get('context')
             started = time.monotonic()
-            answer = engine.complete(path, message, threads=options['threads'])
+            answer = engine.complete(path, prompt.build(text, source, target, glossary, context),
+                                     threads=options['threads'])
+            if context and prompt.says_too_much(answer.strip(), text):
+                # A neighbour may have been translated too: ask for the line alone.
+                state.check()
+                log.info('translate %s: more than the line came back; asking without its context', req_id)
+                answer = engine.complete(path, prompt.build(text, source, target, glossary),
+                                         threads=options['threads'])
             took = time.monotonic() - started
         state.check()
         translated = prompt.clean(answer, text)

@@ -31,7 +31,7 @@ def test_identity_and_version():
 def test_languages_match_the_code():
     assert MANIFEST['languages'] == spec.manifest_languages()
     assert len(spec.LANGUAGES) == 102
-    for code in MANIFEST['languages']:
+    for code in spec.LANGUAGES:
         assert prompt.resolve(code).code == code
     for alias, code in spec.ALIASES.items():
         assert code in spec.LANGUAGES, alias

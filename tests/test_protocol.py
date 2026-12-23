@@ -62,8 +62,33 @@ def test_glossary_and_context_go_into_the_prompt(run):
     message = fake.calls[-1][1]
     assert message.startswith('Reference the following translations:\nMinistry translates to Ministério\n\n')
     assert 'x translates' not in message
-    assert '[Background Information]\nWhere is the file?\nShe will know.' in message
+    assert ('[Background Information]\nPrevious subtitle: "Where is the file?"\n'
+            'Next subtitle: "She will know."\n\n') in message
+    assert 'Translate ONLY the source text' in message
     assert 'into Brazilian Portuguese' in message and message.endswith('[Source Text]\nAsk Kim at the Ministry.')
+
+
+def test_a_neighbour_translated_too_is_asked_again_without_context(run, monkeypatch):
+    from hy_mt3_addon import engine
+    asked = []
+
+    def leaky(model, message, **kwargs):
+        asked.append(message)
+        return 'Eles negaram. Vamos vender a casa.' if 'Background' in message else 'Eles negaram.'
+
+    params = {'text': 'They turned us down.', 'source': 'en', 'target': 'pt-br',
+              'context': {'previous': '', 'next': 'We have to sell the house.'}}
+    run(params)
+    monkeypatch.setattr(engine, 'complete', leaky)
+    assert _terminal(run(params)[0])['data']['text'] == 'Eles negaram.'
+    assert len(asked) == 2 and 'Background' not in asked[1]
+
+
+def test_subtitlds_own_mandarin_codes(run):
+    for code, name in (('cmn-hans-cn', '中文'), ('cmn-hans-hk', '中文'), ('cmn-hant-tw', '繁体中文'),
+                       ('yue-hant-hk', '粤语')):
+        _frames, fake = run({'text': 'Hi', 'source': 'en-us', 'target': code})
+        assert f'翻译为{name}，' in fake.calls[-1][1], code
 
 
 def test_unsupported_and_same_languages(run):
@@ -129,5 +154,5 @@ def test_the_process_says_hello_and_leaves_on_shutdown():
     assert hello['type'] == 'hello' and hello['addon'] == 'hy-mt3'
     capability = hello['capabilities'][0]
     assert capability['task'] == 'translate.text' and capability['features'] == ['glossary', 'context']
-    assert capability['languages'] == spec.manifest_languages() and len(capability['languages']) == 102
+    assert capability['languages'] == spec.manifest_languages() and len(capability['languages']) == 103
     assert error['code'] == 'bad_params'

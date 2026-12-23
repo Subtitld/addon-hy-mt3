@@ -54,6 +54,12 @@ def test_follows_the_glossary():
     assert 'Secretaría' in out
 
 
+def test_context_is_read_but_not_translated():
+    context = {'previous': 'Did you talk to the bank?', 'next': 'So we have to sell the house.'}
+    out = _translate('They turned us down.', 'en', 'pt-br', context=context)
+    assert out and 'casa' not in out.lower()
+
+
 def test_the_server_is_reused_and_restarts_after_it_stops():
     first = engine.start(_model())
     assert engine.start(_model()) is first
