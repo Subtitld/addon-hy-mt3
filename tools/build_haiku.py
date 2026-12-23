@@ -9,7 +9,7 @@ runs on HaikuPorts' Python. The zip holds, under the folder the manifest's
     bin/hy-mt3-addon     shell launcher (the manifest's executable)
     bin/boot.py             puts app/ and lib/ on sys.path, calls main()
     bin/app/                this add-on's own package
-    bin/app/build/assets/   llama-server, its libraries and the model
+    bin/app/build/assets/   llama-server and its libraries
     bin/lib/                pure-Python wheels from haiku/requirements.txt
 
 plus manifest.json, LICENSE and README.md at the root, as on the other
@@ -18,7 +18,7 @@ manifest lists in `haiku_packages`; Subtitld checks they are installed and
 offers to install the missing ones with pkgman.
 
 build/assets/ goes where a run from source finds it, next to the package, so
-the add-on needs no Haiku case to find llama-server and the model.
+the add-on needs no Haiku case to find llama-server.
 
 llama-server is built on Haiku, so this runs there (the build VM), not in the
 release workflow:
@@ -143,6 +143,11 @@ def main(argv: list[str] | None = None) -> int:
         shutil.copy2(ROOT / name, staging / name)
     if (ROOT / 'THIRD_PARTY_LICENSES').is_dir():
         shutil.copytree(ROOT / 'THIRD_PARTY_LICENSES', staging / 'THIRD_PARTY_LICENSES')
+    # llama.cpp's licence and those of what it compiles in, as build_native.py collected them.
+    licences = ROOT / 'build' / 'licences' / 'llama'
+    if not (licences / 'LICENSE').is_file():
+        raise SystemExit('FATAL: build/licences/llama/ is not there. Run tools/build_native.py first.')
+    shutil.copytree(licences, staging / 'THIRD_PARTY_LICENSES' / 'llama')
 
     args.out.mkdir(parents=True, exist_ok=True)
     archive = args.out / f'{manifest["id"]}-{manifest["version"]}-{PLATFORM_LABEL}.zip'
