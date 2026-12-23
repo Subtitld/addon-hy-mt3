@@ -103,8 +103,8 @@ native file in the bundle has no notice.
 ## Haiku
 
 llama-server and its libraries are built on Haiku: the release workflow does it
-in a virtual machine with a stock R1/beta6, against that system's own C++
-runtime, and tests the archive in a second, clean one. Haiku has no
+in an R1/beta6 virtual machine, checks that nothing needs a newer C++ runtime
+than a stock install has, and tests the archive in a second, clean one. Haiku has no
 PyInstaller: the add-on runs on HaikuPorts' Python 3.14, and the archive
 carries llama-server where a run from source looks for it.
 
