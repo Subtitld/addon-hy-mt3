@@ -95,15 +95,16 @@ pyinstaller pyinstaller.spec --noconfirm
 dist/hy-mt3-addon/hy-mt3-addon --self-test
 ```
 
-The release workflow builds, proves and publishes Linux, macOS and Windows on
+The release workflow builds, proves and publishes all four platforms on
 a tag `v<version>` matching `manifest.json`; a manual run can build only some
 platforms (`targets`). `tools/assemble_licences.py` fails the build when a
 native file in the bundle has no notice.
 
 ## Haiku
 
-llama-server and its libraries are built on Haiku, so the Haiku archive is
-built on a Haiku machine and added to a release by hand. Haiku has no
+llama-server and its libraries are built on Haiku: the release workflow does it
+in a virtual machine with a stock R1/beta6, against that system's own C++
+runtime, and tests the archive in a second, clean one. Haiku has no
 PyInstaller: the add-on runs on HaikuPorts' Python 3.14, and the archive
 carries llama-server where a run from source looks for it.
 
