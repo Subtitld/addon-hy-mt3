@@ -222,7 +222,7 @@ def _handle_translate(state: _Request, params: dict) -> None:
                     f'Hy-MT3 does not translate into {params.get("target")!r}. Pick another translation engine for it.')
         return
     source = prompt.resolve(params.get('source'))
-    if source is not None and source == target:
+    if prompt.nothing_to_do(params.get('source'), params.get('target')):
         _emit_result(req_id, {'text': text})
         return
     options = _options(params)

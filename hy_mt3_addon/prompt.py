@@ -49,6 +49,20 @@ def resolve(tag: str) -> Language | None:
     return Language(base, english, chinese)
 
 
+def nothing_to_do(source_tag: str, target_tag: str) -> bool:
+    """Whether a line in `source_tag` already is in `target_tag`.
+
+    English is any English: from `en` to `en-us` nothing is translated, nor
+    from `en-us` to `en`. Between two regions the model has names for (`en-gb`
+    to `en-us`, `pt-pt` to `pt-br`) the line is translated.
+    """
+    source, target = resolve(source_tag), resolve(target_tag)
+    if source is None or target is None or source.code != target.code:
+        return False
+    plain = any('-' not in str(tag).strip().replace('_', '-') for tag in (source_tag, target_tag))
+    return plain or source == target
+
+
 def _terms(glossary) -> list[tuple[str, str]]:
     """(the words in the line, their translation) for each glossary term with a translation."""
     pairs = []

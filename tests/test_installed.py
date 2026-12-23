@@ -31,8 +31,12 @@ pytestmark = pytest.mark.skipif(not BINARY, reason='HY_MT3_TEST_BINARY is not se
 class Addon:
     """The binary on the protocol, with a watchdog so a hang fails instead of stalling CI."""
 
-    def __init__(self, tmp_path: Path, timeout: float):
+    def __init__(self, tmp_path: Path, timeout: float, model: bool = True):
         env = dict(os.environ, SUBTITLD_TEMP_DIR=str(tmp_path))
+        if not model:
+            # None on the disk, and nowhere to download one from.
+            env.pop('HY_MT3_MODEL_FILE', None)
+            env.update(SUBTITLD_MODELS_DIR=str(tmp_path / 'models'), HF_ENDPOINT='http://127.0.0.1:9')
         self.proc = subprocess.Popen([BINARY], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                      stderr=subprocess.DEVNULL, env=env)
         self.timer = threading.Timer(timeout, self.proc.kill)
@@ -89,7 +93,7 @@ def test_self_test_runs_the_server():
 
 
 def test_handshake_and_refusals(tmp_path):
-    addon = Addon(tmp_path, timeout=120)
+    addon = Addon(tmp_path, timeout=120, model=False)
     try:
         hello = addon.read()
         assert hello['type'] == 'hello' and hello['addon'] == 'hy-mt3'

@@ -96,11 +96,22 @@ def test_unsupported_and_same_languages(run):
     assert error['code'] == 'unsupported_language'
     frames, fake = run({'text': 'Hello', 'source': 'en-us', 'target': 'en-us'})
     assert _terminal(frames)['data'] == {'text': 'Hello'} and not fake.calls
+    # A plain language is any of its regions.
+    for source, target in (('en', 'en-us'), ('en_US', 'en'), ('pt', 'pt-br'), ('zh', 'cmn-hans-cn'), ('es-es', 'es-ar')):
+        frames, fake = run({'text': 'Hello', 'source': source, 'target': target})
+        assert _terminal(frames)['data'] == {'text': 'Hello'} and not fake.calls, (source, target)
     frames, fake = run({'text': '   ', 'source': 'en', 'target': 'fr'})
     assert _terminal(frames)['data'] == {'text': ''} and not fake.calls
     # An unknown source still translates: the prompt never names it.
     frames, fake = run({'text': 'Hi', 'source': 'xx', 'target': 'fr'})
     assert _terminal(frames)['type'] == 'result' and fake.calls
+
+
+def test_named_regions_of_one_language_are_translated(run):
+    pairs = (('en-gb', 'en-us'), ('pt-pt', 'pt-br'), ('es-es', 'es-mx'), ('zh', 'cmn-hant-tw'))
+    for count, (source, target) in enumerate(pairs, 1):
+        _frames, fake = run({'text': 'Hello', 'source': source, 'target': target})
+        assert len(fake.calls) == count, (source, target)
 
 
 def test_two_line_subtitles_keep_their_break_and_one_liners_stay_one(run):
