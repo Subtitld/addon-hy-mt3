@@ -241,7 +241,9 @@ def start(model: Path, threads: int = 0) -> Server:
         port = _free_port()
         log_path = Path(tempfile.gettempdir()) / f'hy-mt3-server-{os.getpid()}.log'
         command = [str(binary), '-m', str(model), '--host', '127.0.0.1', '--port', str(port),
-                   '-t', str(threads), '-c', str(spec.CONTEXT), '-np', '1', '--jinja', '--no-webui']
+                   '-t', str(threads), '-c', str(spec.CONTEXT), '-np', '1', '--jinja', '--no-webui',
+                   # Every line is new: kept prompts would only fill the memory (about 6 MB a line, up to 8 GB).
+                   '--cache-ram', '0', '--ctx-checkpoints', '0']
         kwargs: dict = {}
         if sys.platform.startswith('linux'):
             kwargs['preexec_fn'] = _die_with_parent

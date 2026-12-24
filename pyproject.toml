@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "subtitld-addon-hy-mt3"
-version = "26.12.1"
+version = "26.12.2"
 description = "Subtitld add-on: offline translation in 102 languages with Tencent Hy-MT3, run by llama.cpp"
 readme = "README.md"
 license = { text = "Apache-2.0" }

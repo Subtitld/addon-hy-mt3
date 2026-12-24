@@ -1,7 +1,7 @@
 {
   "manifest_version": 1,
   "id": "hy-mt3",
-  "version": "26.12.1",
+  "version": "26.12.2",
   "display_name": "Hy-MT3 (offline, 102 languages)",
   "summary": "Offline subtitle translation between 102 languages with Tencent's Hy-MT3, on the CPU. It follows your glossary's terms and reads the subtitles around each line for context. The model (1.3 GB, or 5.1 GB for the larger one) downloads once, the first time it is needed.",
   "author": "Subtitld",

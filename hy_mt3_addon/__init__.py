@@ -8,6 +8,6 @@ The package exists so the entry point can run both from source
 (`bin/hy-mt3-addon`).
 """
 
-__version__ = '26.12.1'
+__version__ = '26.12.2'
 ADDON_ID = 'hy-mt3'
 PROTOCOL_VERSION = 1
